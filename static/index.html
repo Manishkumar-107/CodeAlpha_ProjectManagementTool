@@ -1,0 +1,76 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>TaskFlow</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:15px system-ui,sans-serif;color:#eef;background:linear-gradient(135deg,#141432,#2b1d52,#0d3b5c);min-height:100vh}
+header,.bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:12px 20px}header h1{margin:0 auto 0 0;font-size:22px}
+input,select,textarea,button{font:inherit;padding:8px 12px;border-radius:8px;border:1px solid #fff3;background:#1d1d45;color:#eef}
+button{background:#6c5ce7;cursor:pointer}.card,.col,dialog,form.login{background:#ffffff14;border:1px solid #fff2;border-radius:14px;padding:12px}
+form.login{display:grid;gap:10px;width:300px;margin:12vh auto}.board{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;padding:0 20px 20px}
+.col{min-height:240px}.card{margin-top:10px;cursor:grab;background:#ffffff1f}.card:hover{transform:translateY(-2px)}small{opacity:.7;display:block}
+dialog{background:#22224d;color:#eef;width:min(480px,94vw)}dialog form,dialog div{display:grid;gap:8px}[hidden]{display:none!important}
+#toast{position:fixed;right:16px;bottom:16px;background:#00b894;padding:12px 16px;border-radius:10px}
+</style>
+<form class="login" id="auth"><h2>✅ TaskFlow</h2><input id="u" placeholder="Username" required minlength="3"><input id="p" type="password" placeholder="Password (8+ characters)" required minlength="8"><button value="login">Log in</button><button value="register">Create account</button></form>
+<main id="app" hidden>
+<header><h1>✅ TaskFlow</h1><span id="me"></span><button id="bell">🔔 0</button><button id="out">Log out</button></header>
+<div class="bar"><select id="list"></select><button id="newp">+ Project</button><button id="addm">+ Member</button><button id="newt">+ Task</button><small id="team"></small></div>
+<div class="board" id="board"></div></main>
+<dialog id="dlg"><form id="tf"><input id="title" placeholder="Task title" required maxlength="120"><textarea id="desc" placeholder="Description" rows="3"></textarea><select id="who"></select><select id="status"><option value="todo">To do</option><option value="doing">In progress</option><option value="done">Done</option></select><input id="due" type="date"><button>Save</button></form>
+<div id="extra"><h3>Comments</h3><div id="comments"></div><input id="c" placeholder="Write a comment, press Enter" maxlength="1000"><button id="del">Delete task</button></div><button id="close">Close</button></dialog>
+<div id="toast" hidden></div>
+<script>
+const $=id=>document.getElementById(id), el=(tag,text,cls)=>Object.assign(document.createElement(tag),{textContent:text||'',className:cls||''});
+let me=JSON.parse(localStorage.getItem('me')||'null'), project=null, task=null, ws;
+async function api(url,method='GET',body){
+  const r=await fetch('/api/'+url,{method,headers:{'Content-Type':'application/json',Authorization:'Bearer '+(me?.token||'')},body:body&&JSON.stringify(body)});
+  const data=await r.json().catch(()=>null);
+  if(!r.ok){if(r.status==401&&me)reset();const m=typeof data?.detail=='string'?data.detail:'Please check your input';toast(m);throw Error(m)}
+  return data}
+function toast(t){$('toast').textContent=t;$('toast').hidden=false;setTimeout(()=>$('toast').hidden=true,3500)}
+function reset(){me=null;localStorage.removeItem('me');location.reload()}
+async function load(){
+  const all=await api('projects');
+  $('list').replaceChildren(...all.map(p=>new Option(p.name,p.id)));
+  const id=all.find(p=>p.id==project?.id)?.id||all[0]?.id;
+  project=id?await api('projects/'+id):null; if(id)$('list').value=id; draw(); bell()}
+function draw(){
+  $('addm').hidden=project?.owner_id!=me.id; $('newt').hidden=!project;
+  $('team').textContent=project?'Team: '+project.members.map(m=>m.username).join(', '):'Create a project to begin';
+  $('board').replaceChildren(...(project?[['todo','📝 To do'],['doing','⚙️ In progress'],['done','🎉 Done']]:[]).map(([key,name])=>{
+    const col=el('section','','col'), items=project.tasks.filter(t=>t.status==key);
+    col.append(el('b',`${name} (${items.length})`));
+    col.ondragover=e=>e.preventDefault();
+    col.ondrop=e=>{e.preventDefault();const t=project.tasks.find(t=>t.id==e.dataTransfer.getData('id'));if(t)api('tasks/'+t.id,'PUT',{...t,status:key}).then(load)};
+    items.forEach(t=>{const c=el('div','','card');c.draggable=true;
+      c.append(el('div',t.title),el('small','👤 '+(project.members.find(m=>m.id==t.assignee_id)?.username||'Unassigned')+(t.due?' · 📅 '+t.due:'')));
+      c.ondragstart=e=>e.dataTransfer.setData('id',t.id); c.onclick=()=>openTask(t); col.append(c)});
+    return col}))}
+async function openTask(t){
+  task=t; $('tf').reset();
+  $('who').replaceChildren(new Option('Unassigned',''),...project.members.map(m=>new Option(m.username,m.id)));
+  if(t){$('title').value=t.title;$('desc').value=t.description;$('who').value=t.assignee_id||'';$('status').value=t.status;$('due').value=t.due}
+  $('extra').hidden=!t; $('comments').replaceChildren(); if(t)await showComments(); $('dlg').showModal()}
+async function showComments(){
+  const list=await api(`tasks/${task.id}/comments`);
+  $('comments').replaceChildren(...list.map(c=>{const d=el('div','','card');d.append(el('small',c.username+' · '+new Date(c.created*1000).toLocaleString()),el('span',c.body));return d}))}
+async function bell(){const n=await api('notifications');$('bell').textContent='🔔 '+n.filter(x=>!x.seen).length;return n}
+function connect(){
+  ws=new WebSocket((location.protocol=='https:'?'wss://':'ws://')+location.host+'/ws');
+  ws.onopen=()=>ws.send(me.token);
+  ws.onmessage=async e=>{const m=JSON.parse(e.data);
+    if(m.type=='notify'){toast(m.text);bell()}else{await load();if($('dlg').open&&task)showComments().catch(()=>$('dlg').close())}};
+  ws.onclose=()=>me&&setTimeout(connect,3000)}
+function start(){$('auth').hidden=true;$('app').hidden=false;$('me').textContent=me.username;load();connect()}
+$('auth').onsubmit=async e=>{e.preventDefault();me=await api(e.submitter.value,'POST',{username:$('u').value,password:$('p').value});localStorage.setItem('me',JSON.stringify(me));start()};
+$('out').onclick=async()=>{await api('logout','POST');reset()};
+$('list').onchange=()=>{project={id:+$('list').value};load()};
+$('newp').onclick=async()=>{const name=prompt('Project name');if(name){project=await api('projects','POST',{name});load()}};
+$('addm').onclick=async()=>{const name=prompt('Username to add');if(name){await api(`projects/${project.id}/members`,'POST',{name});load()}};
+$('newt').onclick=()=>openTask(null);
+$('tf').onsubmit=async e=>{e.preventDefault();await api(task?'tasks/'+task.id:`projects/${project.id}/tasks`,task?'PUT':'POST',
+  {title:$('title').value,description:$('desc').value,assignee_id:+$('who').value||null,status:$('status').value,due:$('due').value});$('dlg').close();load()};
+$('c').onkeydown=async e=>{if(e.key=='Enter'&&$('c').value.trim()){await api(`tasks/${task.id}/comments`,'POST',{body:$('c').value});$('c').value='';showComments()}};
+$('del').onclick=async()=>{if(confirm('Delete this task?')){await api('tasks/'+task.id,'DELETE');$('dlg').close();load()}};
+$('close').onclick=()=>$('dlg').close();
+$('bell').onclick=async()=>{const n=await bell();alert(n.map(x=>x.body).join('\n')||'No notifications');await api('notifications/read','POST');bell()};
+if(me)start();
+</script></html>
