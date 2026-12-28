@@ -18,6 +18,8 @@ CREATE TABLE IF NOT EXISTS tasks(id INTEGER PRIMARY KEY, project_id INT REFERENC
 CREATE TABLE IF NOT EXISTS comments(id INTEGER PRIMARY KEY, task_id INT REFERENCES tasks ON DELETE CASCADE, user_id INT REFERENCES users, body TEXT, created REAL);
 CREATE TABLE IF NOT EXISTS notes(id INTEGER PRIMARY KEY, user_id INT REFERENCES users, body TEXT, seen INT DEFAULT 0);
 """)
+if "priority" not in [r[1] for r in db.execute("PRAGMA table_info(tasks)")]:
+    db.execute("ALTER TABLE tasks ADD COLUMN priority TEXT DEFAULT 'medium'")
 app = FastAPI(title="TaskFlow")
 sockets: dict[int, set[WebSocket]] = {}
 
@@ -47,6 +49,7 @@ class Task(BaseModel):
     assignee_id: Optional[int] = None
     status: Literal["todo", "doing", "done"] = "todo"
     due: str = Field("", max_length=10)
+    priority: Literal["low", "medium", "high"] = "medium"
 
 
 class Comment(BaseModel):
@@ -138,6 +141,12 @@ async def projects(user=Depends(auth)):
     return q("SELECT p.* FROM projects p JOIN members m ON m.project_id=p.id WHERE m.user_id=? ORDER BY p.id", user["id"])
 
 
+@app.get("/api/dashboard")
+async def dashboard(user=Depends(auth)):
+    return q("SELECT t.*, p.name AS project FROM tasks t JOIN projects p ON p.id=t.project_id "
+             "JOIN members m ON m.project_id=p.id WHERE m.user_id=?", user["id"])
+
+
 @app.post("/api/projects")
 async def create_project(d: Name, user=Depends(auth)):
     pid = run("INSERT INTO projects(name,owner_id) VALUES(?,?)", d.name, user["id"])
@@ -174,8 +183,8 @@ def check_assignee(pid, uid):
 async def create_task(pid: int, d: Task, user=Depends(auth)):
     member(pid, user)
     check_assignee(pid, d.assignee_id)
-    tid = run("INSERT INTO tasks(project_id,title,description,assignee_id,status,due) VALUES(?,?,?,?,?,?)",
-              pid, d.title, d.description, d.assignee_id, d.status, d.due)
+    tid = run("INSERT INTO tasks(project_id,title,description,assignee_id,status,due,priority) VALUES(?,?,?,?,?,?,?)",
+              pid, d.title, d.description, d.assignee_id, d.status, d.due, d.priority)
     await notify(d.assignee_id, user, f"{user['username']} assigned you: {d.title}")
     await changed(pid)
     return {"id": tid}
@@ -185,8 +194,8 @@ async def create_task(pid: int, d: Task, user=Depends(auth)):
 async def update_task(tid: int, d: Task, user=Depends(auth)):
     old = task_for(tid, user)
     check_assignee(old["project_id"], d.assignee_id)
-    run("UPDATE tasks SET title=?,description=?,assignee_id=?,status=?,due=? WHERE id=?",
-        d.title, d.description, d.assignee_id, d.status, d.due, tid)
+    run("UPDATE tasks SET title=?,description=?,assignee_id=?,status=?,due=?,priority=? WHERE id=?",
+        d.title, d.description, d.assignee_id, d.status, d.due, d.priority, tid)
     if d.assignee_id != old["assignee_id"]:
         await notify(d.assignee_id, user, f"{user['username']} assigned you: {d.title}")
     await changed(old["project_id"])
