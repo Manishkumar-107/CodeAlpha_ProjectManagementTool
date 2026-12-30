@@ -17,6 +17,7 @@ swap.onclick = () => {
   swap.textContent = reg ? 'Have an account? Log in' : 'New here? Create an account';
   error.textContent = '';
 };
+if (location.search === '?signup') swap.click();
 f.onsubmit = async e => {
   e.preventDefault();
   const r = await fetch('/api/' + mode, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.fromEntries(new FormData(f))) });
