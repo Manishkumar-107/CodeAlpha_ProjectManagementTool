@@ -12,6 +12,14 @@
 
 <br/><br/>
 
+<a href="https://nexus-ai-project-c4jv.onrender.com/" target="_blank">
+  <img src="https://img.shields.io/badge/LIVE_DEMO-Visit_Nexus_AI-16A34A?style=for-the-badge&logo=render&logoColor=white" alt="Visit live Nexus AI website" />
+</a>
+
+**Live website:** [https://nexus-ai-project-c4jv.onrender.com/](https://nexus-ai-project-c4jv.onrender.com/)
+
+<br/>
+
 **A collaborative project workspace to organize work, track progress, and get help from AI.**
 
 </div>
