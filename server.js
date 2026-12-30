@@ -10,7 +10,7 @@ CREATE TABLE IF NOT EXISTS projects(id INTEGER PRIMARY KEY, name TEXT, owner_id 
 CREATE TABLE IF NOT EXISTS members(project_id INTEGER, user_id INTEGER, UNIQUE(project_id,user_id));
 CREATE TABLE IF NOT EXISTS tasks(id INTEGER PRIMARY KEY, project_id INTEGER, title TEXT, status TEXT DEFAULT 'todo', assignee_id INTEGER);
 CREATE TABLE IF NOT EXISTS comments(id INTEGER PRIMARY KEY, task_id INTEGER, user_id INTEGER, body TEXT, at TEXT DEFAULT CURRENT_TIMESTAMP);
-CREATE TABLE IF NOT EXISTS notes(id INTEGER PRIMARY KEY, user_id INTEGER, text TEXT, seen INTEGER DEFAULT 0);
+CREATE TABLE IF NOT EXISTS notes(id INTEGER PRIMARY KEY, user_id INTEGER, text TEXT, seen INTEGER DEFAULT 0);\nCREATE TABLE IF NOT EXISTS timesheets(id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL, project_id INTEGER NOT NULL, task_id INTEGER, description TEXT NOT NULL, hours REAL NOT NULL, work_date TEXT NOT NULL, created_at TEXT DEFAULT CURRENT_TIMESTAMP);
 `);
 for (const c of ["description TEXT DEFAULT ''", "priority TEXT DEFAULT 'medium'", "due TEXT DEFAULT ''", "label TEXT DEFAULT ''", "start TEXT DEFAULT ''", "hours REAL DEFAULT 0"])
   try { db.exec('ALTER TABLE tasks ADD COLUMN ' + c); } catch {} // column already exists
@@ -123,6 +123,49 @@ app.post('/api/tasks/:id/comments', (req, res) => {
 });
 app.get('/api/notes', (req, res) => res.json(all('SELECT * FROM notes WHERE user_id=? ORDER BY id DESC LIMIT 20', req.user.id)));
 app.post('/api/notes/seen', (req, res) => { run('UPDATE notes SET seen=1 WHERE user_id=?', req.user.id); res.json({ ok: true }); });
+
+// Timesheets: members can log and review their own time against projects they belong to.
+app.get('/api/timesheets', (req, res) => {
+  const rows = all(`SELECT ts.*, p.name project, t.title task
+    FROM timesheets ts
+    JOIN projects p ON p.id=ts.project_id
+    LEFT JOIN tasks t ON t.id=ts.task_id
+    WHERE ts.user_id=? ORDER BY ts.work_date DESC, ts.id DESC`, req.user.id);
+  res.json(rows);
+});
+app.post('/api/timesheets', (req, res) => {
+  const projectId = Number(req.body.project_id);
+  member(projectId, req.user.id);
+  const description = text(req.body.description, 180);
+  const hours = Number(req.body.hours);
+  const workDate = String(req.body.work_date || '');
+  if (!(hours > 0 && hours <= 24)) fail(400, 'Hours must be greater than 0 and no more than 24');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(workDate)) fail(400, 'Choose a valid work date');
+  let taskId = req.body.task_id ? Number(req.body.task_id) : null;
+  if (taskId) {
+    const linkedTask = task(taskId, req.user.id);
+    if (linkedTask.project_id !== projectId) fail(400, 'The selected task is not in this project');
+  }
+  run('INSERT INTO timesheets(user_id,project_id,task_id,description,hours,work_date) VALUES(?,?,?,?,?,?)',
+    req.user.id, projectId, taskId, description, hours, workDate);
+  if (taskId) {
+    const linkedTask = task(taskId, req.user.id);
+    run('UPDATE tasks SET hours=hours+? WHERE id=?', hours, taskId);
+    changed(linkedTask.project_id);
+  }
+  res.json({ ok: true });
+});
+app.delete('/api/timesheets/:id', (req, res) => {
+  const entry = get('SELECT * FROM timesheets WHERE id=? AND user_id=?', req.params.id, req.user.id);
+  if (!entry) fail(404, 'Timesheet entry not found');
+  run('DELETE FROM timesheets WHERE id=?', entry.id);
+  if (entry.task_id) {
+    run('UPDATE tasks SET hours=MAX(0,hours-?) WHERE id=?', entry.hours, entry.task_id);
+    changed(entry.project_id);
+  }
+  res.json({ ok: true });
+});
+
 const lastAsk = new Map();
 app.post('/api/chat', async (req, res, next) => {
   try {

@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Timesheets · TaskBoard</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@500;600;700;800&display=swap">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="shell" data-page="timesheets">
+  <script>document.documentElement.classList.toggle('dark', localStorage.dark === '1')</script>
+  <nav></nav>
+  <header><b>TaskBoard</b><span class="header-note">Workspace / Timesheets</span><button id="logout" class="quiet">Log out</button></header>
+  <main class="dash timesheet-page">
+    <div class="page-heading"><div><p class="eyebrow">TIME MANAGEMENT</p><h1>Timesheets</h1><p class="muted">Keep track of the work you and your team put in.</p></div></div>
+    <section class="entry-panel">
+      <div><p class="eyebrow">NEW TIME ENTRY</p><h2>Log your work</h2><p class="muted">Record billable or non-billable time against a project.</p></div>
+      <form id="entry-form" class="time-form">
+        <label>Project<select id="project" required></select></label>
+        <label>Task (optional)<select id="task"><option value="">No task selected</option></select></label>
+        <label>Description<input id="description" maxlength="180" placeholder="What did you work on?" required></label>
+        <label>Work date<input id="work-date" type="date" required></label>
+        <label>Hours<input id="hours" type="number" min="0.25" max="24" step="0.25" placeholder="2.5" required></label>
+        <button type="submit">＋ Save time entry</button>
+      </form>
+      <p id="form-message" class="form-message" role="status"></p>
+    </section>
+    <section class="timesheet-summary">
+      <div class="summary-card"><span>Total hours logged</span><strong id="total-hours">0.00</strong><small>Across your projects</small></div>
+      <div class="summary-card"><span>Time entries</span><strong id="entry-count">0</strong><small>Recorded work sessions</small></div>
+      <div class="summary-card"><span>Projects tracked</span><strong id="project-count">0</strong><small>Projects with logged time</small></div>
+    </section>
+    <section class="entries-section"><div class="section-heading"><div><h2>Recent entries</h2><p class="muted">Your latest recorded work.</p></div></div><div id="entries" class="entries-list"><p class="muted">Loading timesheets…</p></div></section>
+  </main>
+  <div id="toast" role="status"></div>
+  <script src="sidebar.js"></script><script src="timesheets.js"></script><script src="chat.js"></script>
+</body></html>

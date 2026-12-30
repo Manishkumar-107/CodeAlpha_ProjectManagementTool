@@ -3,7 +3,7 @@ A Trello-style collaborative task board (CodeAlpha Task 3).
 
 ## Features
 - AI chat assistant (Google Gemini) that answers questions about your tasks. Set the `GEMINI_API_KEY` environment variable to enable it
-- Timeline chart and hours tracking per task
+- Project timeline / Gantt-style schedule and hours tracking per task\n- Timesheets module for logging hours against projects and tasks
 - Four-column board with labels, sidebar navigation and animations
 - Separate login page, dashboard (stats, projects, your tasks) and board page
 - Register and log in (scrypt-hashed passwords, token sessions)
@@ -23,7 +23,7 @@ Needs Node 22.13 or newer.
     npm install
     npm start
 
-Open http://localhost:3000. To try live updates, log in as two users in two different browsers.
+Open http://localhost:3000.\n\nTo enable the AI assistant, set `GEMINI_API_KEY` in your environment before starting the server. The timesheets module is available from the left navigation. To try live updates, log in as two users in two different browsers.
 
 ## API
 | Method | Route | Purpose |
