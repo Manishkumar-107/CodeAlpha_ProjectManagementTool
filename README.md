@@ -2,6 +2,8 @@
 A Trello-style collaborative task board (CodeAlpha Task 3).
 
 ## Features
+- AI chat assistant (Google Gemini) that answers questions about your tasks. Set the `GEMINI_API_KEY` environment variable to enable it
+- Timeline chart and hours tracking per task
 - Four-column board with labels, sidebar navigation and animations
 - Separate login page, dashboard (stats, projects, your tasks) and board page
 - Register and log in (scrypt-hashed passwords, token sessions)

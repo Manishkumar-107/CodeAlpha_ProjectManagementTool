@@ -1,1 +1,30 @@
-<!doctype html><meta charset="utf-8"><script>location.replace(localStorage.token ? 'dashboard.html' : 'login.html')</script>
+<!doctype html><html lang="en" class="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TaskBoard: plan group projects together</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&display=swap">
+<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="landing.css"></head><body class="home">
+<header class="top"><b>TaskBoard</b><a href="#features">Features</a><a href="#how">How it works</a><a class="cta" id="open" href="login.html">Log in</a></header>
+<section class="hero">
+<div><h1>Group projects, <em>without the chaos.</em></h1>
+<p>Create a project, share out the tasks and watch your team move them to Done, live.</p>
+<a class="cta" href="login.html">Get started free</a></div>
+<div class="demo" aria-hidden="true"><div><h4>To do</h4><i></i><i></i></div><div><h4>Doing</h4><i></i></div><div><h4>Done</h4><i></i></div><span class="flyer">Build login page</span></div>
+</section>
+<h2 id="features">What you can do</h2>
+<div class="cards">
+<article><h3>Boards</h3><p>Drag tasks across four columns, from To do to Done.</p></article>
+<article><h3>Assign</h3><p>Give every task an owner, priority, label and due date.</p></article>
+<article><h3>Discuss</h3><p>Comment inside a task so decisions stay with the work.</p></article>
+<article><h3>Live updates</h3><p>Changes and notifications reach your team right away.</p></article>
+<article><h3>Dashboard</h3><p>See open, overdue and completed work at a glance.</p></article>
+<article><h3>Timeline</h3><p>See task start and due dates on one chart.</p></article>
+<article><h3>Time tracking</h3><p>Record the hours spent on each task.</p></article>
+<article><h3>Dark mode</h3><p>Switch themes to suit late-night deadlines.</p></article>
+</div>
+<h2 id="how">How it works</h2>
+<ol class="steps"><li>Create your account</li><li>Start a project and add teammates</li><li>Assign tasks and finish them together</li></ol>
+<footer><a class="cta" href="login.html">Start your first project</a><p>Built for CodeAlpha Task 3</p></footer>
+<script>
+if (localStorage.token) { const a = document.getElementById('open'); a.textContent = 'Dashboard'; a.href = 'dashboard.html'; }
+const seen = new IntersectionObserver(list => list.forEach(e => e.isIntersecting && e.target.classList.add('show')), { threshold: .2 });
+document.querySelectorAll('h2, .cards article, .steps li').forEach((n, i) => { n.classList.add('reveal'); n.style.transitionDelay = (i % 3) * 100 + 'ms'; seen.observe(n); });
+</script></body></html>

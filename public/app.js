@@ -88,7 +88,7 @@ async function openCard(id) {
   $('#card h2').textContent = t.title;
   $('#assignee').replaceChildren(el('option', 'Unassigned', { value: '' }), ...data.members.map(m => el('option', m.name, { value: m.id })));
   $('#assignee').value = t.assignee_id || '';
-  for (const k of ['status', 'priority', 'label', 'due', 'description']) $('#' + k).value = t[k];
+  for (const k of ['status', 'priority', 'label', 'due', 'description', 'start', 'hours']) $('#' + k).value = t[k];
   $('#comments').replaceChildren(...list.map(c => el('p', `${c.name}: ${c.body}`)));
   if (!$('#card').open) $('#card').showModal();
 }
@@ -101,7 +101,7 @@ $('#projects').onchange = e => { pid = e.target.value; socket.emit('open', pid);
 $('#newProject').onclick = async () => { const name = await ask('Project name'); if (name) { pid = (await api('/projects', 'POST', { name })).id; loadProjects(); } };
 $('#invite').onclick = async () => { if (!pid) return; const email = await ask('Email of a registered user'); if (email) await api(`/projects/${pid}/members`, 'POST', { email }); };
 $('#bell').onclick = async () => { $('#notes').hidden = !$('#notes').hidden; await api('/notes/seen', 'POST'); loadNotes(); };
-for (const [id, key] of [['assignee', 'assignee_id'], ['status', 'status'], ['priority', 'priority'], ['label', 'label'], ['due', 'due'], ['description', 'description']])
+for (const [id, key] of [['assignee', 'assignee_id'], ['status', 'status'], ['priority', 'priority'], ['label', 'label'], ['start', 'start'], ['hours', 'hours'], ['due', 'due'], ['description', 'description']])
   $('#' + id).onchange = async e => {
     const value = e.target.value;
     await api('/tasks/' + openId, 'PATCH', { [key]: value });

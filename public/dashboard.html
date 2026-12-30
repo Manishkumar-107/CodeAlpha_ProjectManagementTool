@@ -1,8 +1,8 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>TaskBoard</title><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&display=swap"><link rel="stylesheet" href="style.css"></head><body class="shell">
 <script>document.documentElement.classList.toggle('dark', localStorage.dark !== '')</script>
-<nav><a href="dashboard.html" class="">Dashboard</a><a href="board.html" class="on">Board</a></nav><header><b>TaskBoard</b><button id="logout">Log out</button></header>
+<nav><a href="dashboard.html" class="on">Dashboard</a><a href="board.html" class="">Board</a><a href="timeline.html">Timeline</a></nav><header><b>TaskBoard</b><button id="logout">Log out</button></header>
 <main class="dash"><h1 id="hello"></h1><div id="stats"></div>
 <h2>Your projects</h2><div id="list" class="grid"></div>
 <h2>Assigned to you</h2><div id="todo"></div></main>
-<script src="dashboard.js"></script></body></html>
+<script src="dashboard.js"></script><script src="chat.js"></script></body></html>

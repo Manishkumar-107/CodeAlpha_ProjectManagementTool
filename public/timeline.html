@@ -1,0 +1,7 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TaskBoard</title><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&display=swap"><link rel="stylesheet" href="style.css"></head><body class="shell">
+<script>document.documentElement.classList.toggle('dark', localStorage.dark !== '')</script>
+<nav><a href="dashboard.html">Dashboard</a><a href="board.html">Board</a><a href="timeline.html" class="on">Timeline</a></nav>
+<header><b>TaskBoard</b><select id="projects"></select></header>
+<main class="dash"><h1>Project timeline</h1><p id="total"></p><div id="chart"></div></main>
+<script src="timeline.js"></script><script src="chat.js"></script></body></html>

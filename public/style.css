@@ -65,3 +65,19 @@ progress{transition:.4s}
 dialog[open],#toast.show{animation:pop .25s ease}
 .confetti{position:fixed;top:-12px;width:8px;height:12px;pointer-events:none;z-index:9;animation:fall 1.6s ease-in forwards}
 @media(prefers-reduced-motion:reduce){*,::view-transition-group(*){animation:none!important;transition:none!important}}
+
+body::after{content:"";position:fixed;inset:-20%;z-index:-1;pointer-events:none;background:radial-gradient(circle at 20% 30%,#5b7cfa55,transparent 28%),radial-gradient(circle at 80% 25%,#b45cff44,transparent 26%),radial-gradient(circle at 55% 80%,#12a67944,transparent 28%);animation:drift 14s ease-in-out infinite alternate}
+@keyframes drift{from{transform:translate(-6%,-4%) scale(1)}to{transform:translate(6%,5%) scale(1.15)}}
+.line{display:grid;grid-template-columns:minmax(7rem,12rem) 1fr;gap:1rem;align-items:center;margin-bottom:.7rem;overflow-wrap:anywhere}
+.track{position:relative;height:1.8rem;background:var(--card);border-radius:8px}
+.bar{position:absolute;top:0;bottom:0;border-radius:8px;background:#e0a100;transform-origin:left;animation:grow .7s ease backwards}
+.bar.doing{background:#5b7cfa}.bar.review{background:#b45cff}.bar.done{background:#12a679}
+@keyframes grow{from{transform:scaleX(0)}}
+
+#chatbtn{position:fixed;right:1rem;bottom:1rem;z-index:8;border-radius:99px;padding:.8rem 1.3rem}
+#chatbox{position:fixed;right:1rem;bottom:5rem;z-index:8;width:min(22rem,92vw);background:var(--card);border-radius:16px;padding:.75rem;box-shadow:0 16px 40px #0007;animation:pop .25s ease}
+#chatlog{height:18rem;overflow-y:auto}
+#chatlog p{padding:.5rem .75rem;border-radius:10px;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--col)}
+#chatlog p.me{background:var(--accent);color:#fff;margin-left:2rem}
+#chatbox form{display:flex;gap:.5rem}#chatbox input{flex:1;min-width:0}
+#toast{bottom:5rem}
