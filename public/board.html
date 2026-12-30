@@ -1,7 +1,7 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>TaskBoard</title><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&display=swap"><link rel="stylesheet" href="style.css"></head><body class="shell">
 <main id="app" hidden>
-<nav><a href="dashboard.html" class="">Dashboard</a><a href="board.html" class="on">Board</a><a href="timeline.html">Timeline</a></nav><header><b>TaskBoard</b><select id="projects"></select><button id="newProject">New project</button>
+<nav></nav><script src="sidebar.js"></script><header><b>TaskBoard</b><select id="projects"></select><button id="newProject">New project</button>
 <button id="invite">Add member</button><button id="bell">Notifications</button><button id="theme">Dark mode</button><button id="logout">Log out</button></header>
 <ul id="notes" hidden></ul><div id="tools"><input id="search" placeholder="Search tasks"><label><input type="checkbox" id="mine"> My tasks</label><progress id="progress" max="1" value="0"></progress><span id="percent"></span></div><div id="board"></div></main>
 <dialog id="card"><h2></h2>
