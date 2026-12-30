@@ -3,28 +3,33 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&display=swap">
 <link rel="stylesheet" href="style.css"><link rel="stylesheet" href="landing.css"></head><body class="home">
 <header class="top"><b>TaskBoard</b><a href="#features">Features</a><a href="#how">How it works</a><a class="cta" id="open" href="login.html">Log in</a></header>
-<section class="hero">
-<div><h1>Group projects, <em>without the chaos.</em></h1>
-<p>Create a project, share out the tasks and watch your team move them to Done, live.</p>
-<a class="cta" href="login.html">Get started free</a></div>
-<div class="demo" aria-hidden="true"><div><h4>To do</h4><i></i><i></i></div><div><h4>Doing</h4><i></i></div><div><h4>Done</h4><i></i></div><span class="flyer">Build login page</span></div>
-</section>
-<h2 id="features">What you can do</h2>
-<div class="cards">
-<article><h3>Boards</h3><p>Drag tasks across four columns, from To do to Done.</p></article>
-<article><h3>Assign</h3><p>Give every task an owner, priority, label and due date.</p></article>
-<article><h3>Discuss</h3><p>Comment inside a task so decisions stay with the work.</p></article>
-<article><h3>Live updates</h3><p>Changes and notifications reach your team right away.</p></article>
-<article><h3>Dashboard</h3><p>See open, overdue and completed work at a glance.</p></article>
-<article><h3>Timeline</h3><p>See task start and due dates on one chart.</p></article>
-<article><h3>Time tracking</h3><p>Record the hours spent on each task.</p></article>
-<article><h3>Dark mode</h3><p>Switch themes to suit late-night deadlines.</p></article>
-</div>
+<section class="intro">
+<p class="pill">Made for student teams</p>
+<h1>Pin it. Share it.<br><em>Ship it together.</em></h1>
+<p>One place for your group's tasks, deadlines and discussions.</p>
+<a class="cta" href="login.html">Get started free</a>
+<p class="hint">Try it: drag a note into another column</p>
+<div class="play">
+<div class="zone"><h4>To do</h4><span class="note" draggable="true" tabindex="0">Design login page</span><span class="note pink" draggable="true" tabindex="0">Write the report</span></div>
+<div class="zone"><h4>Doing</h4><span class="note mint" draggable="true" tabindex="0">Build the API</span></div>
+<div class="zone"><h4>Done</h4></div>
+</div></section>
+<h2 id="features">Everything your project needs</h2>
+<div class="row2"><div><h3>See the whole plan</h3><p>Start and due dates become a timeline, so you spot clashes early.</p></div><div class="art bars" aria-hidden="true"><i></i><i></i><i></i><i></i></div></div>
+<div class="row2 flip"><div><h3>Ask your AI helper</h3><p>Get quick answers about what is overdue and what to do next.</p></div><div class="art talk" aria-hidden="true"><span>What should I do first?</span><span>Start with the task that is due soonest.</span></div></div>
+<div class="row2"><div><h3>Work together, live</h3><p>Assign tasks, comment on them and see changes as they happen.</p></div><div class="art team" aria-hidden="true"><i>A</i><i>K</i><i>M</i><i>S</i></div></div>
 <h2 id="how">How it works</h2>
 <ol class="steps"><li>Create your account</li><li>Start a project and add teammates</li><li>Assign tasks and finish them together</li></ol>
 <footer><a class="cta" href="login.html">Start your first project</a><p>Built for CodeAlpha Task 3</p></footer>
 <script>
 if (localStorage.token) { const a = document.getElementById('open'); a.textContent = 'Dashboard'; a.href = 'dashboard.html'; }
 const seen = new IntersectionObserver(list => list.forEach(e => e.isIntersecting && e.target.classList.add('show')), { threshold: .2 });
-document.querySelectorAll('h2, .cards article, .steps li').forEach((n, i) => { n.classList.add('reveal'); n.style.transitionDelay = (i % 3) * 100 + 'ms'; seen.observe(n); });
+document.querySelectorAll('h2, .row2, .steps li').forEach(n => { n.classList.add('reveal'); seen.observe(n); });
+let held;
+document.querySelectorAll('.note').forEach(n => {
+  n.ondragstart = e => { held = n; e.dataTransfer.setData('text', n.textContent); };
+  n.onclick = () => { const z = [...document.querySelectorAll('.zone')]; z[(z.indexOf(n.parentElement) + 1) % z.length].append(n); };
+  n.onkeydown = e => e.key === 'Enter' && n.click();
+});
+document.querySelectorAll('.zone').forEach(z => { z.ondragover = e => e.preventDefault(); z.ondrop = e => { e.preventDefault(); if (held) z.append(held); }; });
 </script></body></html>

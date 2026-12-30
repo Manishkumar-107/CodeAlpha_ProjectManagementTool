@@ -84,3 +84,7 @@ body::after{content:"";position:fixed;inset:-20%;z-index:-1;pointer-events:none;
 nav{overflow-y:auto;padding-top:1rem}nav small{margin:1rem .9rem .3rem;text-transform:uppercase;font-size:.7rem}
 .report{margin-bottom:1rem}
 @media(max-width:700px){nav{overflow-x:auto}nav small{display:none}nav a{white-space:nowrap}}
+.dark{--ink:#eef4ef;--bg:#0e1714;--card:#1a2823;--col:#131f1b;--accent:#0f8f6a}
+.dark nav a.on{background:var(--accent)}
+.dark #stats div{background:linear-gradient(135deg,#0f8f6a,#176b73)}
+body::after{background:radial-gradient(circle at 20% 30%,#0f8f6a44,transparent 28%),radial-gradient(circle at 80% 25%,#f5a62333,transparent 24%),radial-gradient(circle at 55% 80%,#176b7344,transparent 28%)}
