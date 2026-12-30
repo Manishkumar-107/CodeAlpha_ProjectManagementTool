@@ -1,0 +1,29 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TaskBoard</title><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&display=swap"><link rel="stylesheet" href="style.css"></head><body>
+<script>document.documentElement.classList.toggle('dark', localStorage.dark !== '')</script>
+<form id="auth"><h1>TaskBoard</h1><p id="lead">Log in to your projects.</p>
+<input name="name" placeholder="Your name" hidden><input name="email" type="email" placeholder="Email" required>
+<input name="password" type="password" placeholder="Password, 8+ characters" required>
+<p id="error" role="alert"></p><button id="go">Log in</button><button type="button" id="swap">New here? Create an account</button></form>
+<script>
+const f = document.getElementById('auth');
+let mode = 'login';
+swap.onclick = () => {
+  mode = mode === 'login' ? 'register' : 'login';
+  const reg = mode === 'register';
+  f.elements.name.hidden = !reg; f.elements.name.required = reg;
+  go.textContent = reg ? 'Create account' : 'Log in';
+  lead.textContent = reg ? 'Create your account.' : 'Log in to your projects.';
+  swap.textContent = reg ? 'Have an account? Log in' : 'New here? Create an account';
+  error.textContent = '';
+};
+if (location.search === '?signup') swap.click();
+f.onsubmit = async e => {
+  e.preventDefault();
+  const r = await fetch('/api/' + mode, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.fromEntries(new FormData(f))) });
+  const u = await r.json();
+  if (!r.ok) return error.textContent = u.error;
+  localStorage.token = u.token; localStorage.userId = u.id;
+  location.href = 'dashboard.html';
+};
+</script></body></html>
