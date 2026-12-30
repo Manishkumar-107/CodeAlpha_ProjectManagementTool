@@ -1,0 +1,131 @@
+const express = require('express'), http = require('http'), crypto = require('crypto');
+const { Server } = require('socket.io');
+const { DatabaseSync } = require('node:sqlite');
+
+const db = new DatabaseSync(process.env.DB_PATH || 'data.db');
+db.exec(`
+CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY, name TEXT, email TEXT UNIQUE, pass TEXT);
+CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY, user_id INTEGER);
+CREATE TABLE IF NOT EXISTS projects(id INTEGER PRIMARY KEY, name TEXT, owner_id INTEGER);
+CREATE TABLE IF NOT EXISTS members(project_id INTEGER, user_id INTEGER, UNIQUE(project_id,user_id));
+CREATE TABLE IF NOT EXISTS tasks(id INTEGER PRIMARY KEY, project_id INTEGER, title TEXT, status TEXT DEFAULT 'todo', assignee_id INTEGER);
+CREATE TABLE IF NOT EXISTS comments(id INTEGER PRIMARY KEY, task_id INTEGER, user_id INTEGER, body TEXT, at TEXT DEFAULT CURRENT_TIMESTAMP);
+CREATE TABLE IF NOT EXISTS notes(id INTEGER PRIMARY KEY, user_id INTEGER, text TEXT, seen INTEGER DEFAULT 0);
+`);
+for (const c of ["description TEXT DEFAULT ''", "priority TEXT DEFAULT 'medium'", "due TEXT DEFAULT ''", "label TEXT DEFAULT ''"])
+  try { db.exec('ALTER TABLE tasks ADD COLUMN ' + c); } catch {} // column already exists
+const get = (s, ...a) => db.prepare(s).get(...a);
+const all = (s, ...a) => db.prepare(s).all(...a);
+const run = (s, ...a) => db.prepare(s).run(...a);
+
+const app = express(), server = http.createServer(app), io = new Server(server);
+app.use(express.json({ limit: '20kb' }), express.static('public'));
+
+const fail = (code, msg) => { throw Object.assign(new Error(msg), { code }); };
+const text = (v, max = 200) => (typeof v === 'string' && v.trim()) ? v.trim().slice(0, max) : fail(400, 'Please fill in every field');
+const hash = (p, salt = crypto.randomBytes(16).toString('hex')) => salt + ':' + crypto.scryptSync(p, salt, 64).toString('hex');
+const userFor = t => get('SELECT u.id,u.name FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token=?', String(t || ''));
+const session = id => { const token = crypto.randomBytes(24).toString('hex'); run('INSERT INTO sessions VALUES(?,?)', token, id); return { token, ...userFor(token) }; };
+
+app.post('/api/register', (req, res) => {
+  const name = text(req.body.name, 40), email = text(req.body.email).toLowerCase(), pass = text(req.body.password, 100);
+  if (pass.length < 8) fail(400, 'Password needs at least 8 characters');
+  if (get('SELECT 1 FROM users WHERE email=?', email)) fail(400, 'That email is already registered');
+  res.json(session(run('INSERT INTO users(name,email,pass) VALUES(?,?,?)', name, email, hash(pass)).lastInsertRowid));
+});
+app.post('/api/login', (req, res) => {
+  const u = get('SELECT * FROM users WHERE email=?', text(req.body.email).toLowerCase());
+  const pass = text(req.body.password, 100);
+  if (!u || hash(pass, u.pass.split(':')[0]) !== u.pass) fail(401, 'Wrong email or password');
+  res.json(session(u.id));
+});
+
+app.use('/api', (req, res, next) => {
+  req.user = userFor(req.headers.authorization);
+  req.user ? next() : res.status(401).json({ error: 'Please log in' });
+});
+const member = (pid, uid) => get('SELECT 1 FROM members WHERE project_id=? AND user_id=?', pid, uid) || fail(403, 'You are not in this project');
+const task = (id, uid) => { const t = get('SELECT * FROM tasks WHERE id=?', id) || fail(404, 'Task not found'); member(t.project_id, uid); return t; };
+const changed = pid => io.to('p' + pid).emit('changed', Number(pid));
+const notify = (uid, msg) => { run('INSERT INTO notes(user_id,text) VALUES(?,?)', uid, msg); io.to('u' + uid).emit('note', msg); };
+
+app.get('/api/dashboard', (req, res) => {
+  const mine = 'JOIN members m ON m.project_id=p.id AND m.user_id=?';
+  res.json({
+    name: req.user.name,
+    projects: all(`SELECT p.id,p.name,COUNT(t.id) total,COALESCE(SUM(t.status='done'),0) done FROM projects p ${mine} LEFT JOIN tasks t ON t.project_id=p.id GROUP BY p.id`, req.user.id),
+    tasks: all("SELECT t.title,t.due,t.priority,t.project_id,p.name project FROM tasks t JOIN projects p ON p.id=t.project_id " + mine + " WHERE t.assignee_id=? AND t.status!='done' ORDER BY t.due='',t.due", req.user.id, req.user.id)
+  });
+});
+app.get('/api/projects', (req, res) => res.json(all('SELECT p.* FROM projects p JOIN members m ON m.project_id=p.id WHERE m.user_id=?', req.user.id)));
+app.post('/api/projects', (req, res) => {
+  const id = run('INSERT INTO projects(name,owner_id) VALUES(?,?)', text(req.body.name, 60), req.user.id).lastInsertRowid;
+  run('INSERT INTO members VALUES(?,?)', id, req.user.id);
+  res.json({ id: Number(id) });
+});
+app.get('/api/projects/:id', (req, res) => {
+  const id = req.params.id; member(id, req.user.id);
+  res.json({
+    project: get('SELECT * FROM projects WHERE id=?', id),
+    members: all('SELECT u.id,u.name FROM members m JOIN users u ON u.id=m.user_id WHERE m.project_id=?', id),
+    tasks: all('SELECT t.*,u.name assignee FROM tasks t LEFT JOIN users u ON u.id=t.assignee_id WHERE project_id=?', id)
+  });
+});
+app.post('/api/projects/:id/members', (req, res) => {
+  const id = req.params.id; member(id, req.user.id);
+  const p = get('SELECT * FROM projects WHERE id=?', id);
+  if (p.owner_id !== req.user.id) fail(403, 'Only the project owner can add members');
+  const u = get('SELECT id FROM users WHERE email=?', text(req.body.email).toLowerCase()) || fail(404, 'No account with that email');
+  if (run('INSERT OR IGNORE INTO members VALUES(?,?)', id, u.id).changes) notify(u.id, `${req.user.name} added you to ${p.name}`);
+  changed(id); res.json({ ok: true });
+});
+app.post('/api/projects/:id/tasks', (req, res) => {
+  const id = req.params.id; member(id, req.user.id);
+  run('INSERT INTO tasks(project_id,title) VALUES(?,?)', id, text(req.body.title, 120));
+  changed(id); res.json({ ok: true });
+});
+app.patch('/api/tasks/:id', (req, res) => {
+  const t = task(req.params.id, req.user.id);
+  const status = req.body.status ?? t.status;
+  if (!['todo', 'doing', 'review', 'done'].includes(status)) fail(400, 'Unknown column');
+  const who = req.body.assignee_id === undefined ? t.assignee_id : (Number(req.body.assignee_id) || null);
+  if (who) member(t.project_id, who);
+  const priority = req.body.priority ?? t.priority;
+  if (!['low', 'medium', 'high'].includes(priority)) fail(400, 'Unknown priority');
+  const due = String(req.body.due ?? t.due);
+  if (due && !/^\d{4}-\d{2}-\d{2}$/.test(due)) fail(400, 'Invalid date');
+  const label = String(req.body.label ?? t.label);
+  if (!['', 'frontend', 'backend', 'design', 'bug'].includes(label)) fail(400, 'Unknown label');
+  const description = String(req.body.description ?? t.description).slice(0, 2000);
+  run('UPDATE tasks SET status=?,assignee_id=?,priority=?,due=?,description=?,label=? WHERE id=?', status, who, priority, due, description, label, t.id);
+  if (who && who !== t.assignee_id && who !== req.user.id) notify(who, `${req.user.name} assigned you "${t.title}"`);
+  changed(t.project_id); res.json({ ok: true });
+});
+app.delete('/api/tasks/:id', (req, res) => {
+  const t = task(req.params.id, req.user.id);
+  run('DELETE FROM comments WHERE task_id=?', t.id);
+  run('DELETE FROM tasks WHERE id=?', t.id);
+  changed(t.project_id); res.json({ ok: true });
+});
+app.get('/api/tasks/:id/comments', (req, res) => {
+  const t = task(req.params.id, req.user.id);
+  res.json(all('SELECT c.*,u.name FROM comments c JOIN users u ON u.id=c.user_id WHERE task_id=? ORDER BY c.id', t.id));
+});
+app.post('/api/tasks/:id/comments', (req, res) => {
+  const t = task(req.params.id, req.user.id);
+  run('INSERT INTO comments(task_id,user_id,body) VALUES(?,?,?)', t.id, req.user.id, text(req.body.body, 1000));
+  if (t.assignee_id && t.assignee_id !== req.user.id) notify(t.assignee_id, `${req.user.name} commented on "${t.title}"`);
+  changed(t.project_id); res.json({ ok: true });
+});
+app.get('/api/notes', (req, res) => res.json(all('SELECT * FROM notes WHERE user_id=? ORDER BY id DESC LIMIT 20', req.user.id)));
+app.post('/api/notes/seen', (req, res) => { run('UPDATE notes SET seen=1 WHERE user_id=?', req.user.id); res.json({ ok: true }); });
+app.use((e, req, res, next) => res.status(e.code >= 400 && e.code < 600 ? e.code : 500).json({ error: e.message }));
+
+io.use((s, next) => { s.user = userFor(s.handshake.auth.token); s.user ? next() : next(new Error('auth')); });
+io.on('connection', s => {
+  s.join('u' + s.user.id);
+  s.on('open', pid => {
+    if (get('SELECT 1 FROM members WHERE project_id=? AND user_id=?', Number(pid), s.user.id)) s.join('p' + Number(pid));
+  });
+});
+server.listen(process.env.PORT || 3000, () => console.log('http://localhost:' + (process.env.PORT || 3000)));

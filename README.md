@@ -1,31 +1,36 @@
-# ✅ TaskFlow: Project Management Tool
-
-CodeAlpha Internship, Task 3. A collaborative Trello-style board.
+# CodeAlpha_ProjectManagementTool
+A Trello-style collaborative task board (CodeAlpha Task 3).
 
 ## Features
-- Register and log in (salted PBKDF2 password hashing, expiring tokens)
-- Group projects with members
-- Task cards with assignee, due date and drag and drop
-- Comments inside tasks
-- Notifications and real-time updates over WebSockets
+- Four-column board with labels, sidebar navigation and animations
+- Separate login page, dashboard (stats, projects, your tasks) and board page
+- Register and log in (scrypt-hashed passwords, token sessions)
+- Group projects with members added by email
+- Board with To do / In progress / Done, drag and drop
+- Task assignment, comments, descriptions, priorities and due dates (overdue highlighted)
+- Search, "My tasks" filter and progress bar
+- Dark mode
+- Notifications and real-time updates with Socket.IO
 
-## Tech stack
-Python, FastAPI, SQLite, WebSockets, HTML, CSS, JavaScript
+## Stack
+Node.js, Express, Socket.IO, SQLite (`node:sqlite`), HTML/CSS/JavaScript
 
 ## Run
-```bash
-pip install -r requirements.txt
-uvicorn main:app --reload
-```
-Open http://127.0.0.1:8000. To try teamwork, log in as a second user in a private window.
+Needs Node 22.13 or newer.
 
-## Test
-```bash
-python -m pytest -q
-```
+    npm install
+    npm start
 
-## Deploy (Render)
-Build: `pip install -r requirements.txt`
-Start: `uvicorn main:app --host 0.0.0.0 --port $PORT`
+Open http://localhost:3000. To try live updates, log in as two users in two different browsers.
 
-On free hosting the SQLite data may be erased on restart. Run a single server process.
+## API
+| Method | Route | Purpose |
+|---|---|---|
+| POST | /api/register, /api/login | Auth |
+| GET, POST | /api/projects | List, create |
+| GET | /api/projects/:id | Board data |
+| POST | /api/projects/:id/members | Add member |
+| POST | /api/projects/:id/tasks | Add task |
+| PATCH, DELETE | /api/tasks/:id | Edit or delete task |
+| GET, POST | /api/tasks/:id/comments | Comments |
+| GET | /api/notes | Notifications |
